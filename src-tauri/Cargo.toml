@@ -1,6 +1,6 @@
 [package]
 name = "android-deck"
-version = "0.1.3"
+version = "0.2.0"
 description = "Manage wireless Android device connections (adb pair/connect + scrcpy)"
 authors = ["Duck"]
 edition = "2021"
