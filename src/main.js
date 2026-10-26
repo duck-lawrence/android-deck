@@ -243,7 +243,12 @@ function renderDevices() {
   const list = $("#device-list");
   const empty = $("#device-empty");
   list.innerHTML = "";
-  empty.classList.toggle("hidden", state.devices.length > 0);
+
+  const usbDevices = state.connected.filter((conn) => conn.usb);
+  empty.classList.toggle(
+    "hidden",
+    state.devices.length + usbDevices.length > 0,
+  );
 
   for (const device of state.devices) {
     const conn = findConnected(device);
@@ -286,6 +291,57 @@ function renderDevices() {
       );
     });
     list.appendChild(card);
+  }
+
+  for (const conn of usbDevices) {
+    list.appendChild(renderUsbCard(conn));
+  }
+}
+
+function renderUsbCard(conn) {
+  const online = conn.status === "device";
+  const title = conn.model || conn.serial;
+  const badge = online
+    ? '<span class="badge on">Online</span>'
+    : `<span class="badge warn">${escapeHtml(conn.status)}</span>`;
+
+  const card = document.createElement("div");
+  card.className = "device-card usb-card";
+  card.innerHTML = `
+    <div class="device-info">
+      <h3>${escapeHtml(title)} ${badge} <span class="badge usb">USB</span></h3>
+      <p class="muted">${escapeHtml(conn.serial)}</p>
+      <p class="muted small">Plugged in — scrcpy uses the default arguments.</p>
+    </div>
+    <div class="device-actions">
+      <button class="btn" data-usb-act="scrcpy" ${online ? "" : "disabled"}>Open scrcpy</button>
+      <button class="btn" data-usb-act="reconnect">Reconnect</button>
+    </div>`;
+
+  card.querySelectorAll("[data-usb-act]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      handleUsbAction(btn.dataset.usbAct, conn, card),
+    );
+  });
+
+  return card;
+}
+
+async function handleUsbAction(action, conn, card) {
+  setCardBusy(card, true);
+  try {
+    if (action === "scrcpy") {
+      await launchScrcpyFor(conn.serial, state.settings.defaultScrcpyArgs || []);
+      toast("scrcpy launched", "ok");
+    } else if (action === "reconnect") {
+      await invoke("adb_reconnect", { serial: conn.serial });
+      toast("Reconnect command sent", "ok");
+      await refreshLive();
+    }
+  } catch (err) {
+    toast(String(err), "err");
+  } finally {
+    setCardBusy(card, false);
   }
 }
 
@@ -336,13 +392,17 @@ async function handleDeviceAction(action, device, card, portInput) {
   }
 }
 
+async function launchScrcpyFor(serial, args) {
+  await invoke("launch_scrcpy", { serial, args });
+}
+
 async function launchScrcpy(device) {
   const args =
     device.scrcpyArgs && device.scrcpyArgs.length
       ? device.scrcpyArgs
       : state.settings.defaultScrcpyArgs || [];
   try {
-    await invoke("launch_scrcpy", { serial: endpoint(device), args });
+    await launchScrcpyFor(endpoint(device), args);
     toast("scrcpy launched", "ok");
   } catch (err) {
     toast(String(err), "err");
@@ -454,18 +514,61 @@ function renderConnected() {
   $("#live-empty").classList.toggle("hidden", state.connected.length > 0);
 
   for (const conn of state.connected) {
-    const kind = conn.serial.includes(":") ? "Wi-Fi" : "USB";
-    const badge =
-      conn.status === "device"
-        ? '<span class="badge on">Online</span>'
-        : `<span class="badge warn">${escapeHtml(conn.status)}</span>`;
+    const isUsb = Boolean(conn.usb);
+    const kind = isUsb ? "USB" : "Wi-Fi";
+    const online = conn.status === "device";
+    const badge = online
+      ? '<span class="badge on">Online</span>'
+      : `<span class="badge warn">${escapeHtml(conn.status)}</span>`;
+    const scrcpyBtn = `<button class="btn" data-live-act="scrcpy" ${online ? "" : "disabled"}>Open scrcpy</button>`;
+    const otherAct = isUsb ? "reconnect" : "disconnect";
+    const otherLabel = isUsb ? "Reconnect" : "Disconnect";
+    const otherBtn = `<button class="btn" data-live-act="${otherAct}" ${isUsb || online ? "" : "disabled"}>${otherLabel}</button>`;
+
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(conn.serial)}</td>
       <td>${escapeHtml(conn.model || "—")}</td>
       <td>${kind}</td>
-      <td>${badge}</td>`;
+      <td>${badge}</td>
+      <td class="row-actions">${scrcpyBtn}${otherBtn}</td>`;
+
+    tr.querySelectorAll("[data-live-act]").forEach((btn) => {
+      btn.addEventListener("click", () =>
+        handleLiveAction(btn.dataset.liveAct, conn, btn),
+      );
+    });
     body.appendChild(tr);
+  }
+}
+
+function findSavedDeviceBySerial(serial) {
+  return state.devices.find((device) => endpoint(device) === serial);
+}
+
+async function handleLiveAction(action, conn, button) {
+  button.disabled = true;
+  try {
+    if (action === "scrcpy") {
+      const saved = findSavedDeviceBySerial(conn.serial);
+      const args =
+        saved && saved.scrcpyArgs && saved.scrcpyArgs.length
+          ? saved.scrcpyArgs
+          : state.settings.defaultScrcpyArgs || [];
+      await launchScrcpyFor(conn.serial, args);
+      toast("scrcpy launched", "ok");
+    } else if (action === "reconnect") {
+      await invoke("adb_reconnect", { serial: conn.serial });
+      toast("Reconnect command sent", "ok");
+      await refreshLive();
+    } else if (action === "disconnect") {
+      await invoke("adb_disconnect", { hostPort: conn.serial });
+      toast("Disconnected", "ok");
+      await refreshLive();
+    }
+  } catch (err) {
+    toast(String(err), "err");
+    button.disabled = false;
   }
 }
 

@@ -137,6 +137,7 @@ pub fn parse_devices(output: &str) -> Vec<ConnectedDevice> {
         let mut model = None;
         let mut product = None;
         let mut transport = None;
+        let mut usb = None;
 
         for field in parts {
             if let Some((key, value)) = field.split_once(':') {
@@ -144,6 +145,7 @@ pub fn parse_devices(output: &str) -> Vec<ConnectedDevice> {
                     "model" => model = Some(value.replace('_', " ")),
                     "product" => product = Some(value.to_string()),
                     "transport_id" => transport = Some(value.to_string()),
+                    "usb" => usb = Some(value.to_string()),
                     _ => {}
                 }
             }
@@ -155,8 +157,30 @@ pub fn parse_devices(output: &str) -> Vec<ConnectedDevice> {
             model,
             product,
             transport,
+            usb,
         });
     }
 
     devices
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_usb_and_wireless_devices() {
+        let output = "List of devices attached\n\
+R58M123ABC              device usb:1-1 product:beyond1 model:SM_G973F device:beyond1 transport_id:1\n\
+192.168.1.50:5555       device product:panther model:Pixel_8 device:panther transport_id:2\n";
+
+        let devices = parse_devices(output);
+
+        assert_eq!(devices.len(), 2);
+        assert_eq!(devices[0].serial, "R58M123ABC");
+        assert_eq!(devices[0].usb.as_deref(), Some("1-1"));
+        assert_eq!(devices[0].model.as_deref(), Some("SM G973F"));
+        assert!(devices[1].usb.is_none());
+        assert_eq!(devices[1].serial, "192.168.1.50:5555");
+    }
 }

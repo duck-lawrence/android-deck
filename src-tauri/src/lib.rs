@@ -20,6 +20,7 @@ pub fn run() {
             commands::adb_pair,
             commands::adb_connect,
             commands::adb_disconnect,
+            commands::adb_reconnect,
             commands::adb_kill_server,
             commands::launch_scrcpy,
             commands::check_tools,

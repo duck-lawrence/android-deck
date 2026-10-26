@@ -1,8 +1,9 @@
 # Android Deck
 
-A lightweight desktop app to manage wireless Android device connections: pair
-(`adb pair`), connect (`adb connect`) and launch **scrcpy** with a single click —
-no more typing commands or opening the scrcpy folder manually in a terminal.
+A lightweight desktop app to manage Android devices over **USB** or **Wi-Fi**:
+detect USB devices instantly, pair (`adb pair`) / connect (`adb connect`) over
+wireless, and launch **scrcpy** with a single click — no more typing commands or
+opening the scrcpy folder manually in a terminal.
 
 > Platform: **Windows**. Built with **Tauri v2** (Rust + WebView2), so the
 > binary is small and starts fast.
@@ -10,10 +11,14 @@ no more typing commands or opening the scrcpy folder manually in a terminal.
 ## Features
 
 - Save **device presets** (name, IP, connect port, pair port, scrcpy arguments).
+- **USB plug-and-play**: plug in a phone with USB debugging enabled and it
+  appears automatically with **Open scrcpy** and **Reconnect** actions.
 - **One-click pair & connect**: enter the 6-digit code once and the app runs
   `adb pair` then `adb connect` for you.
 - **Launch scrcpy** per device with dedicated arguments (or the defaults).
-- **Monitor connected devices** with a live view (auto-refreshes every 3s).
+- **Monitor connected devices** with a live view (auto-refreshes every 3s) and
+  act on each row: **Open scrcpy**, **Disconnect** (Wi-Fi) or **Reconnect**
+  (USB).
 - Configure the **adb / scrcpy paths** and check the tools from within the app.
 - **Auto-detect** the `adb` and `scrcpy` tools on first launch, with a
   **Browse...** picker as a fallback.
@@ -51,6 +56,16 @@ rustup default stable-msvc
 
 ## Usage
 
+### USB
+
+1. On the phone, enable **Developer options → USB debugging**, then plug it in
+   and accept the RSA authorization prompt.
+2. The device appears automatically under **Devices** and **Connected**.
+3. Click **Open scrcpy** to mirror it, or **Reconnect** if adb reports it as
+   offline/unauthorized. USB devices are not saved as presets.
+
+### Wi-Fi
+
 1. On the phone, enable **Developer options → Wireless debugging**.
 2. Open the app → **Settings** tab. On first launch it **auto-detects** `adb`
    and `scrcpy`; otherwise click **Auto-detect** or **Browse...** to set the
@@ -73,6 +88,9 @@ rustup default stable-msvc
 - **The window no longer freezes.** adb commands run on a worker thread with a
   hard timeout (15s for read-only commands, 30s for `connect`/`pair`), so a slow
   or unreachable device reports an error instead of hanging the UI.
+- **USB devices are temporary.** They are shown while plugged in and disappear
+  when unplugged; a phone connected both over USB and Wi-Fi appears as two
+  separate entries.
 
 ## Project structure
 

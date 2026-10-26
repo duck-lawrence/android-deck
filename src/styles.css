@@ -200,6 +200,27 @@ body {
   flex-wrap: wrap;
 }
 
+.device-card.usb-card {
+  border-left: 3px solid var(--primary);
+}
+
+.badge.usb {
+  color: var(--primary);
+  background: rgba(79, 140, 255, 0.12);
+  border-color: rgba(79, 140, 255, 0.35);
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.row-actions .btn {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
 .muted {
   color: var(--text-muted);
 }

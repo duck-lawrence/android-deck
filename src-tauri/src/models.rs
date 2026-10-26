@@ -60,6 +60,7 @@ pub struct ConnectedDevice {
     pub model: Option<String>,
     pub product: Option<String>,
     pub transport: Option<String>,
+    pub usb: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

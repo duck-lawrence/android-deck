@@ -104,6 +104,12 @@ pub async fn adb_disconnect(app: AppHandle, host_port: String) -> Result<String,
 }
 
 #[tauri::command]
+pub async fn adb_reconnect(app: AppHandle, serial: String) -> Result<String, String> {
+    let adb = adb_path(&app);
+    blocking(move || adb::run(&adb, &["-s", &serial, "reconnect"])).await
+}
+
+#[tauri::command]
 pub async fn adb_kill_server(app: AppHandle) -> Result<String, String> {
     let adb = adb_path(&app);
     blocking(move || adb::run(&adb, &["kill-server"])).await
