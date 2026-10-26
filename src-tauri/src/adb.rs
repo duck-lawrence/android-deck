@@ -151,6 +151,11 @@ pub fn parse_devices(output: &str) -> Vec<ConnectedDevice> {
             }
         }
 
+        let is_usb = usb.is_some()
+            || (!serial.contains(':')
+                && !serial.starts_with("adb-")
+                && !serial.starts_with("emulator-"));
+
         devices.push(ConnectedDevice {
             serial: serial.to_string(),
             status: status.to_string(),
@@ -158,6 +163,7 @@ pub fn parse_devices(output: &str) -> Vec<ConnectedDevice> {
             product,
             transport,
             usb,
+            is_usb,
         });
     }
 
@@ -172,15 +178,20 @@ mod tests {
     fn parses_usb_and_wireless_devices() {
         let output = "List of devices attached\n\
 R58M123ABC              device usb:1-1 product:beyond1 model:SM_G973F device:beyond1 transport_id:1\n\
-192.168.1.50:5555       device product:panther model:Pixel_8 device:panther transport_id:2\n";
+192.168.1.50:5555       device product:panther model:Pixel_8 device:panther transport_id:2\n\
+8l7xs88hzp4t69kv        device product:tanzanite_n_global model:24117RN76O device:tanzanite transport_id:3\n";
 
         let devices = parse_devices(output);
 
-        assert_eq!(devices.len(), 2);
+        assert_eq!(devices.len(), 3);
         assert_eq!(devices[0].serial, "R58M123ABC");
         assert_eq!(devices[0].usb.as_deref(), Some("1-1"));
+        assert!(devices[0].is_usb);
         assert_eq!(devices[0].model.as_deref(), Some("SM G973F"));
-        assert!(devices[1].usb.is_none());
+        assert!(!devices[1].is_usb);
         assert_eq!(devices[1].serial, "192.168.1.50:5555");
+        assert!(devices[2].usb.is_none());
+        assert!(devices[2].is_usb);
+        assert_eq!(devices[2].serial, "8l7xs88hzp4t69kv");
     }
 }

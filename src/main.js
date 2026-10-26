@@ -244,7 +244,7 @@ function renderDevices() {
   const empty = $("#device-empty");
   list.innerHTML = "";
 
-  const usbDevices = state.connected.filter((conn) => conn.usb);
+  const usbDevices = state.connected.filter((conn) => conn.isUsb);
   empty.classList.toggle(
     "hidden",
     state.devices.length + usbDevices.length > 0,
@@ -514,7 +514,7 @@ function renderConnected() {
   $("#live-empty").classList.toggle("hidden", state.connected.length > 0);
 
   for (const conn of state.connected) {
-    const isUsb = Boolean(conn.usb);
+    const isUsb = conn.isUsb;
     const kind = isUsb ? "USB" : "Wi-Fi";
     const online = conn.status === "device";
     const badge = online
