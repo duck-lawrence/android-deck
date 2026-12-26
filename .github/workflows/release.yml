@@ -39,6 +39,12 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Cache tool archives
+        uses: actions/cache@v4
+        with:
+          path: src-tauri/.tools-cache
+          key: tools-${{ hashFiles('scripts/fetch-tools.mjs') }}
+
       - name: Build and publish release
         uses: tauri-apps/tauri-action@v0
         env:

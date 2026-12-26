@@ -69,9 +69,11 @@ pub struct ConnectedDevice {
 pub struct ToolStatus {
     pub adb_ok: bool,
     pub adb_path: String,
+    pub adb_source: String,
     pub adb_message: String,
     pub scrcpy_ok: bool,
     pub scrcpy_path: String,
+    pub scrcpy_source: String,
     pub scrcpy_message: String,
 }
 

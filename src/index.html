@@ -64,23 +64,30 @@
 
       <section id="tab-settings" class="tab-panel">
         <form id="settings-form" class="form card">
+          <div class="bundled-info">
+            <div>
+              <strong>Bundled tools</strong>
+              <p id="bundled-tools-info" class="muted small">Checking bundled tools…</p>
+            </div>
+            <button type="button" id="use-bundled" class="btn">Use bundled tools</button>
+          </div>
           <div class="field">
             <label for="adb-path">adb path</label>
             <div class="input-row">
-              <input id="adb-path" type="text" placeholder="adb (auto-detected or from PATH)" />
+              <input id="adb-path" type="text" placeholder="Bundled adb (leave empty)" />
               <button type="button" class="btn browse" data-browse="adb">Browse...</button>
             </div>
             <select id="adb-candidates" class="candidates hidden"></select>
-            <small id="adb-hint">Leave empty to use the adb found in PATH.</small>
+            <small id="adb-hint">Leave empty to use the bundled adb included with the app.</small>
           </div>
           <div class="field">
             <label for="scrcpy-path">scrcpy.exe path</label>
             <div class="input-row">
-              <input id="scrcpy-path" type="text" placeholder="scrcpy.exe" />
+              <input id="scrcpy-path" type="text" placeholder="Bundled scrcpy.exe (leave empty)" />
               <button type="button" class="btn browse" data-browse="scrcpy">Browse...</button>
             </div>
             <select id="scrcpy-candidates" class="candidates hidden"></select>
-            <small id="scrcpy-hint">Required to mirror the screen.</small>
+            <small id="scrcpy-hint">Leave empty to use the bundled scrcpy included with the app.</small>
           </div>
           <div class="field">
             <label for="default-args">Default scrcpy arguments</label>

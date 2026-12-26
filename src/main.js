@@ -2,7 +2,8 @@ const { invoke } = window.__TAURI__.core;
 const $ = (sel) => document.querySelector(sel);
 
 const state = {
-  settings: { adbPath: "adb", scrcpyPath: "", defaultScrcpyArgs: [] },
+  settings: { adbPath: "", scrcpyPath: "", defaultScrcpyArgs: [] },
+  bundledTools: null,
   devices: [],
   connected: [],
   pollTimer: null,
@@ -65,9 +66,16 @@ document.querySelectorAll(".tab").forEach((btn) => {
 
 /* ---------------------- Settings ---------------------- */
 
+function displayPath(value, name) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.includes("\\") || trimmed.includes("/")) return trimmed;
+  return [name, `${name}.exe`].includes(trimmed.toLowerCase()) ? "" : trimmed;
+}
+
 function readSettingsForm() {
   return {
-    adbPath: $("#adb-path").value.trim() || "adb",
+    adbPath: $("#adb-path").value.trim(),
     scrcpyPath: $("#scrcpy-path").value.trim(),
     defaultScrcpyArgs: splitArgs($("#default-args").value),
   };
@@ -80,12 +88,61 @@ async function persistSettings() {
   return settings;
 }
 
+function renderBundledTools() {
+  const el = $("#bundled-tools-info");
+  const info = state.bundledTools;
+  if (!info) {
+    el.textContent = "Bundled tools status unavailable.";
+    return;
+  }
+
+  const adb = info.adb || {};
+  const scrcpy = info.scrcpy || {};
+  const adbLabel = adb.available
+    ? `adb ${adb.version || ""}`.trim()
+    : "adb missing";
+  const scrcpyLabel = scrcpy.available
+    ? `scrcpy ${scrcpy.version || ""}`.trim()
+    : "scrcpy missing";
+
+  if (adb.available && scrcpy.available) {
+    el.textContent = `Included: ${adbLabel} · ${scrcpyLabel}. Used automatically when the paths below are empty. ADB runs on isolated port ${info.adbServerPort}.`;
+    $("#adb-path").placeholder = `Bundled adb ${adb.version || ""} (leave empty)`;
+    $("#scrcpy-path").placeholder = `Bundled scrcpy ${scrcpy.version || ""} (leave empty)`;
+  } else {
+    el.textContent = `Bundled tools not found (${adbLabel}, ${scrcpyLabel}). Run "npm run tools:fetch" when building, or set custom paths below.`;
+  }
+}
+
+async function loadBundledTools() {
+  try {
+    state.bundledTools = await invoke("get_bundled_tools");
+  } catch (err) {
+    state.bundledTools = null;
+    toast(String(err), "err");
+  }
+  renderBundledTools();
+}
+
 async function loadSettings() {
   state.settings = await invoke("get_settings");
-  $("#adb-path").value = state.settings.adbPath || "";
-  $("#scrcpy-path").value = state.settings.scrcpyPath || "";
+  $("#adb-path").value = displayPath(state.settings.adbPath, "adb");
+  $("#scrcpy-path").value = displayPath(state.settings.scrcpyPath, "scrcpy");
   $("#default-args").value = (state.settings.defaultScrcpyArgs || []).join(" ");
 }
+
+$("#use-bundled").addEventListener("click", async () => {
+  $("#adb-path").value = "";
+  $("#scrcpy-path").value = "";
+  $("#adb-hint").textContent = "Using bundled adb included with the app.";
+  $("#scrcpy-hint").textContent = "Using bundled scrcpy included with the app.";
+  try {
+    await persistSettings();
+    toast("Using bundled tools", "ok");
+  } catch (err) {
+    toast(String(err), "err");
+  }
+});
 
 $("#settings-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -106,9 +163,14 @@ $("#check-tools").addEventListener("click", async () => {
     const status = await invoke("check_tools");
     const line = (ok, label, detail) =>
       `${ok ? "[OK]   " : "[FAIL] "}${label}: ${detail}`;
+    const sourceSuffix = (source) => (source ? ` (${source})` : "");
     box.textContent = [
-      line(status.adbOk, "adb", status.adbMessage),
-      line(status.scrcpyOk, "scrcpy", status.scrcpyMessage),
+      line(status.adbOk, `adb${sourceSuffix(status.adbSource)}`, status.adbMessage),
+      line(
+        status.scrcpyOk,
+        `scrcpy${sourceSuffix(status.scrcpySource)}`,
+        status.scrcpyMessage,
+      ),
     ].join("\n");
   } catch (err) {
     box.textContent = String(err);
@@ -151,12 +213,12 @@ async function detectTools({ autoSave = false, silent = false } = {}) {
   $("#adb-path").value = adbFound ? result.adb[0].path : "";
   $("#adb-hint").textContent = adbFound
     ? `Detected (${result.adb[0].source}).`
-    : 'Not found — leaving it empty uses "adb" from PATH.';
+    : "Not found — leaving it empty uses the bundled adb (or PATH if unavailable).";
 
   $("#scrcpy-path").value = scrcpyFound ? result.scrcpy[0].path : "";
   $("#scrcpy-hint").textContent = scrcpyFound
     ? `Detected (${result.scrcpy[0].source}).`
-    : "Not found — please Browse... or enter the path manually.";
+    : "Not found — leaving it empty uses the bundled scrcpy.";
 
   if (autoSave) {
     try {
@@ -603,10 +665,16 @@ function stopPolling() {
 /* ---------------------- Init ---------------------- */
 
 async function init() {
+  await loadBundledTools();
   await loadSettings();
 
+  const bundledReady = Boolean(
+    state.bundledTools &&
+      state.bundledTools.adb?.available &&
+      state.bundledTools.scrcpy?.available,
+  );
   const configured = Boolean(state.settings.adbPath || state.settings.scrcpyPath);
-  if (!configured) {
+  if (!configured && !bundledReady) {
     const result = await detectTools({ autoSave: true, silent: true });
     if (result && (result.adbFound || result.scrcpyFound)) {
       toast("Auto-detected tool paths — review them in Settings", "ok");

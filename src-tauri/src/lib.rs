@@ -4,6 +4,7 @@ mod config;
 mod detect;
 mod models;
 mod scrcpy;
+mod tools;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,6 +25,7 @@ pub fn run() {
             commands::adb_kill_server,
             commands::launch_scrcpy,
             commands::check_tools,
+            commands::get_bundled_tools,
             commands::detect_tools,
             commands::pick_tool_file,
         ])

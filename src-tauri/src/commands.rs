@@ -4,15 +4,16 @@ use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
 use crate::models::{ConnectedDevice, DetectionResult, Device, Settings, ToolStatus};
-use crate::{adb, config, detect, scrcpy};
+use crate::tools::{ResolvedTool, ResolvedTools};
+use crate::{adb, config, detect, scrcpy, tools};
+
+fn resolved_tools(app: &AppHandle) -> ResolvedTools {
+    let settings = config::load(app).settings;
+    tools::resolve(app, &settings)
+}
 
 fn adb_path(app: &AppHandle) -> String {
-    let path = config::load(app).settings.adb_path;
-    if path.trim().is_empty() {
-        "adb".to_string()
-    } else {
-        path
-    }
+    resolved_tools(app).adb.path
 }
 
 /// Run a blocking operation on a worker thread so the UI/main thread never
@@ -117,11 +118,13 @@ pub async fn adb_kill_server(app: AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 pub fn launch_scrcpy(app: AppHandle, serial: String, args: Vec<String>) -> Result<(), String> {
-    let scrcpy = config::load(&app).settings.scrcpy_path;
-    scrcpy::launch(&scrcpy, &serial, &args)
+    let resolved = resolved_tools(&app);
+    scrcpy::launch(&resolved.scrcpy.path, &resolved.adb.path, &serial, &args)
 }
 
-fn build_tool_status(adb: String, scrcpy_path: String) -> ToolStatus {
+fn build_tool_status(adb_tool: ResolvedTool, scrcpy_tool: ResolvedTool) -> ToolStatus {
+    let adb = adb_tool.path;
+    let adb_source = adb_tool.source;
     let (adb_ok, adb_message) = match adb::run(&adb, &["version"]) {
         Ok(output) => {
             let version = output
@@ -134,6 +137,8 @@ fn build_tool_status(adb: String, scrcpy_path: String) -> ToolStatus {
         Err(err) => (false, err),
     };
 
+    let scrcpy_path = scrcpy_tool.path;
+    let scrcpy_source = scrcpy_tool.source;
     let scrcpy_ok = Path::new(&scrcpy_path).is_file();
     let scrcpy_message = if scrcpy_ok {
         format!("Found scrcpy: {scrcpy_path}")
@@ -144,28 +149,36 @@ fn build_tool_status(adb: String, scrcpy_path: String) -> ToolStatus {
     ToolStatus {
         adb_ok,
         adb_path: adb,
+        adb_source,
         adb_message,
         scrcpy_ok,
         scrcpy_path,
+        scrcpy_source,
         scrcpy_message,
     }
 }
 
 #[tauri::command]
 pub async fn check_tools(app: AppHandle) -> ToolStatus {
-    let adb = adb_path(&app);
-    let scrcpy_path = config::load(&app).settings.scrcpy_path;
+    let resolved = resolved_tools(&app);
 
-    tauri::async_runtime::spawn_blocking(move || build_tool_status(adb, scrcpy_path))
+    tauri::async_runtime::spawn_blocking(move || build_tool_status(resolved.adb, resolved.scrcpy))
         .await
         .unwrap_or_else(|e| ToolStatus {
             adb_ok: false,
             adb_path: String::new(),
+            adb_source: String::new(),
             adb_message: format!("Tool check failed: {e}"),
             scrcpy_ok: false,
             scrcpy_path: String::new(),
+            scrcpy_source: String::new(),
             scrcpy_message: String::new(),
         })
+}
+
+#[tauri::command]
+pub fn get_bundled_tools(app: AppHandle) -> tools::BundledToolsInfo {
+    tools::bundled_info(&app)
 }
 
 #[tauri::command]

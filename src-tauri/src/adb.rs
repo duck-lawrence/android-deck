@@ -41,6 +41,7 @@ pub fn run_with_timeout(adb: &str, args: &[&str], timeout: Duration) -> Result<S
         .map_err(|e| format!("Could not create a temp file: {e}"))?;
 
     let mut cmd = Command::new(adb);
+    cmd.env("ANDROID_ADB_SERVER_PORT", crate::tools::ADB_SERVER_PORT);
     cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::from(stdout_file))
