@@ -1,11 +1,38 @@
 use std::path::Path;
-use std::process::Command;
+use std::process::{Child, Command};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+static CHILDREN: OnceLock<Mutex<Vec<Child>>> = OnceLock::new();
+
+fn children() -> &'static Mutex<Vec<Child>> {
+    CHILDREN.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+fn lock_children() -> MutexGuard<'static, Vec<Child>> {
+    children()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Terminate every scrcpy window launched by this app (called on exit).
+pub fn terminate_all() {
+    let children = std::mem::take(&mut *lock_children());
+    for mut child in children {
+        match child.try_wait() {
+            Ok(Some(_)) => {}
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+}
 
 /// Launch scrcpy in its own separate window without blocking the app.
 pub fn launch(
@@ -44,7 +71,11 @@ pub fn launch(
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    cmd.spawn()
-        .map(|_| ())
-        .map_err(|e| format!("Failed to launch scrcpy: {e}"))
+    let child = cmd
+        .spawn()
+        .map_err(|e| format!("Failed to launch scrcpy: {e}"))?;
+    let mut list = lock_children();
+    list.retain_mut(|running| matches!(running.try_wait(), Ok(None)));
+    list.push(child);
+    Ok(())
 }

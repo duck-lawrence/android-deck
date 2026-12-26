@@ -1,168 +1,622 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>Android Deck</title>
+    <link rel="icon" href="/app-icon.png" />
+    <script>
+      (function () {
+        var stored = "system";
+        try {
+          stored = localStorage.getItem("android-deck-theme") || "system";
+        } catch (_) {}
+        if (stored !== "light" && stored !== "dark") stored = "system";
+        var prefersDark =
+          window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved =
+          stored === "system" ? (prefersDark ? "dark" : "light") : stored;
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themeMode = stored;
+      })();
+    </script>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="/main.js" defer></script>
   </head>
 
   <body>
-    <header class="app-header">
-      <div class="brand">
-        <span class="logo">◈</span>
-        <div>
-          <h1>Android Deck</h1>
-          <p class="subtitle">Manage USB and wireless Android connections</p>
-        </div>
-      </div>
-      <nav class="tabs">
-        <button class="tab active" data-tab="devices">Devices</button>
-        <button class="tab" data-tab="live">Connected</button>
-        <button class="tab" data-tab="settings">Settings</button>
-      </nav>
-    </header>
+    <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <rect x="6" y="2" width="12" height="20" rx="2.5" />
+        <path d="M11 18h2" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+        <circle cx="9" cy="6" r="2" />
+        <circle cx="15" cy="12" r="2" />
+        <circle cx="7" cy="18" r="2" />
+      </symbol>
+      <symbol id="i-auto" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="13" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <path d="M21 3v6h-6" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24">
+        <path d="M2 8.5a15 15 0 0 1 20 0" />
+        <path d="M5 12.5a10 10 0 0 1 14 0" />
+        <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+        <circle cx="12" cy="20" r="0.8" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-usb" viewBox="0 0 24 24">
+        <path d="M12 2v7" />
+        <path d="M8 9h8l1 4a5 5 0 0 1-10 0z" />
+        <path d="M12 17v5" />
+      </symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m9 6 6 6-6 6" />
+      </symbol>
+      <symbol id="i-up" viewBox="0 0 24 24">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M19 12H5M11 6l-6 6 6 6" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6" />
+      </symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24">
+        <path d="m4 17 6-5-6-5M12 19h8" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v5M12 16h.01" />
+      </symbol>
+      <symbol id="i-link" viewBox="0 0 24 24">
+        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+        <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+      </symbol>
+    </svg>
 
-    <main class="content">
-      <section id="tab-devices" class="tab-panel active">
-        <div class="toolbar">
-          <button id="add-device" class="btn primary">+ Add device</button>
-          <button id="refresh-devices" class="btn">Refresh status</button>
-        </div>
-        <div id="device-list" class="device-list"></div>
-        <p id="device-empty" class="empty hidden">
-          No devices yet. Saved Wi-Fi presets and plugged-in USB devices will
-          appear here.
-        </p>
-      </section>
-
-      <section id="tab-live" class="tab-panel">
-        <div class="toolbar">
-          <button id="refresh-live" class="btn">Refresh</button>
-          <label class="switch">
-            <input type="checkbox" id="auto-refresh" checked />
-            Auto (3s)
-          </label>
-          <span class="spacer"></span>
-          <button id="kill-server" class="btn danger">adb kill-server</button>
-        </div>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Serial</th>
-              <th>Model</th>
-              <th>Connection</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="live-body"></tbody>
-        </table>
-        <p id="live-empty" class="empty hidden">No connected devices.</p>
-      </section>
-
-      <section id="tab-settings" class="tab-panel">
-        <form id="settings-form" class="form card">
-          <div class="bundled-info">
-            <div>
-              <strong>Bundled tools</strong>
-              <p id="bundled-tools-info" class="muted small">Checking bundled tools…</p>
-            </div>
-            <button type="button" id="use-bundled" class="btn">Use bundled tools</button>
-          </div>
-          <div class="field">
-            <label for="adb-path">adb path</label>
-            <div class="input-row">
-              <input id="adb-path" type="text" placeholder="Bundled adb (leave empty)" />
-              <button type="button" class="btn browse" data-browse="adb">Browse...</button>
-            </div>
-            <select id="adb-candidates" class="candidates hidden"></select>
-            <small id="adb-hint">Leave empty to use the bundled adb included with the app.</small>
-          </div>
-          <div class="field">
-            <label for="scrcpy-path">scrcpy.exe path</label>
-            <div class="input-row">
-              <input id="scrcpy-path" type="text" placeholder="Bundled scrcpy.exe (leave empty)" />
-              <button type="button" class="btn browse" data-browse="scrcpy">Browse...</button>
-            </div>
-            <select id="scrcpy-candidates" class="candidates hidden"></select>
-            <small id="scrcpy-hint">Leave empty to use the bundled scrcpy included with the app.</small>
-          </div>
-          <div class="field">
-            <label for="default-args">Default scrcpy arguments</label>
-            <input
-              id="default-args"
-              type="text"
-              placeholder="--max-size 1024 --video-bit-rate 8M"
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo-box">
+            <img
+              class="logo-img"
+              src="/app-icon.png"
+              alt="Android Deck logo"
             />
-            <small>Space separated. Used for devices without their own arguments.</small>
           </div>
-          <div class="toolbar">
-            <button type="button" id="detect-tools" class="btn">Auto-detect</button>
-            <button type="submit" class="btn primary">Save settings</button>
-            <button type="button" id="check-tools" class="btn">Check tools</button>
+          <div class="brand-text">
+            <h1>Android Deck</h1>
+            <span class="version" id="app-version">v0.4.0</span>
           </div>
-          <pre id="tool-status" class="status-box hidden"></pre>
-        </form>
-      </section>
-    </main>
-
-    <dialog id="device-dialog">
-      <form id="device-form">
-        <h2 id="device-dialog-title">Add device</h2>
-        <input type="hidden" id="device-id" />
-
-        <div class="field">
-          <label for="device-name">Device name</label>
-          <input id="device-name" type="text" placeholder="My Pixel 8" required />
         </div>
 
-        <div class="grid-2">
+        <nav class="nav" aria-label="Main navigation">
+          <button type="button" class="nav-item active" data-tab="devices">
+            <svg class="icon"><use href="#i-phone"></use></svg>
+            <span class="nav-label">Devices</span>
+            <span class="nav-badge hidden" id="nav-device-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="files">
+            <svg class="icon"><use href="#i-folder"></use></svg>
+            <span class="nav-label">Files</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="settings">
+            <svg class="icon"><use href="#i-sliders"></use></svg>
+            <span class="nav-label">Settings</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="segmented small" role="group" aria-label="Theme">
+            <button type="button" data-theme-choice="system" title="Match system">
+              <svg class="icon"><use href="#i-auto"></use></svg>
+            </button>
+            <button type="button" data-theme-choice="light" title="Light theme">
+              <svg class="icon"><use href="#i-sun"></use></svg>
+            </button>
+            <button type="button" data-theme-choice="dark" title="Dark theme">
+              <svg class="icon"><use href="#i-moon"></use></svg>
+            </button>
+          </div>
+          <div class="sidebar-status" id="sidebar-status">
+            <span class="status-dot"></span>
+            <span id="sidebar-status-text">Checking tools…</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- Devices -->
+        <section id="tab-devices" class="panel active">
+          <header class="page-header">
+            <div>
+              <h2>Devices</h2>
+              <p>Phones connected over USB or Wi-Fi</p>
+            </div>
+            <div class="page-actions">
+              <button
+                type="button"
+                id="refresh-devices"
+                class="icon-btn"
+                title="Refresh"
+                aria-label="Refresh devices"
+              >
+                <svg class="icon"><use href="#i-refresh"></use></svg>
+              </button>
+              <button type="button" id="add-device" class="btn primary">
+                <svg class="icon"><use href="#i-plus"></use></svg>
+                Add Wi-Fi device
+              </button>
+            </div>
+          </header>
+
+          <div class="panel-scroll">
+            <section class="section">
+              <div class="section-head">
+                <h3>Connected phones</h3>
+                <span class="count-pill" id="connected-count">0</span>
+                <span class="section-hint">Auto refresh every 3s</span>
+              </div>
+              <div id="connected-list" class="device-grid"></div>
+              <div id="connected-empty" class="empty-state">
+                <svg class="icon"><use href="#i-phone"></use></svg>
+                <h4>No phones connected</h4>
+                <p>
+                  Plug in a phone with USB debugging enabled, or connect one
+                  over Wi-Fi with the button above.
+                </p>
+              </div>
+            </section>
+
+            <section class="section">
+              <details class="saved-panel" id="saved-section" open>
+                <summary>
+                  <svg class="icon chevron"><use href="#i-chevron"></use></svg>
+                  <span>Saved Wi-Fi devices</span>
+                  <span class="count-pill" id="saved-count">0</span>
+                </summary>
+                <div id="saved-list" class="saved-list"></div>
+                <p id="saved-empty" class="empty-inline saved-empty">
+                  No saved Wi-Fi devices yet. Use "Add Wi-Fi device" to save one.
+                </p>
+              </details>
+            </section>
+          </div>
+        </section>
+
+        <!-- Files -->
+        <section id="tab-files" class="panel">
+          <header class="page-header">
+            <div>
+              <h2>Files</h2>
+              <p>Send and receive files over USB or Wi-Fi</p>
+            </div>
+            <div class="page-actions">
+              <div id="file-device-picker" class="device-picker"></div>
+              <button
+                type="button"
+                id="refresh-files"
+                class="icon-btn"
+                title="Refresh"
+                aria-label="Refresh files"
+              >
+                <svg class="icon"><use href="#i-refresh"></use></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="panel-scroll">
+            <div id="files-empty" class="empty-state">
+              <svg class="icon"><use href="#i-folder"></use></svg>
+              <h4>No phone available</h4>
+              <p>
+                Connect a phone via USB or Wi-Fi (and accept the USB debugging
+                prompt) to browse and transfer files.
+              </p>
+            </div>
+
+            <div id="files-workspace" class="files-workspace hidden">
+              <div class="files-grid">
+                <!-- Phone pane -->
+                <section class="file-pane card">
+                  <header class="pane-header">
+                    <div class="pane-title">
+                      <span class="pane-icon phone">
+                        <svg class="icon"><use href="#i-phone"></use></svg>
+                      </span>
+                      <div>
+                        <h3>Phone</h3>
+                        <span class="muted small" id="file-phone-name"></span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      id="phone-up"
+                      class="btn ghost sm"
+                      title="Up one folder"
+                    >
+                      <svg class="icon"><use href="#i-up"></use></svg>
+                      Up
+                    </button>
+                  </header>
+                  <div id="phone-shortcuts" class="chips"></div>
+                  <div id="phone-breadcrumb" class="breadcrumb"></div>
+                  <div id="phone-browser" class="file-list">
+                    <p class="empty-inline list-empty">Open a folder to see its files.</p>
+                  </div>
+                  <footer class="pane-footer">
+                    <label class="check-label">
+                      <input type="checkbox" id="phone-select-all" />
+                      <span>Select all</span>
+                    </label>
+                    <button type="button" id="pull-selected" class="btn primary" disabled>
+                      <svg class="icon"><use href="#i-download"></use></svg>
+                      Save selected to PC…
+                    </button>
+                  </footer>
+                </section>
+
+                <!-- Computer pane -->
+                <section class="file-pane card">
+                  <header class="pane-header">
+                    <div class="pane-title">
+                      <span class="pane-icon pc">
+                        <svg class="icon"><use href="#i-screen"></use></svg>
+                      </span>
+                      <div>
+                        <h3>Computer</h3>
+                        <span class="muted small">Files to send to the phone</span>
+                      </div>
+                    </div>
+                    <button type="button" id="clear-local" class="btn ghost sm" disabled>
+                      Clear
+                    </button>
+                  </header>
+                  <div class="local-actions">
+                    <button type="button" id="pick-files" class="btn">
+                      <svg class="icon"><use href="#i-file"></use></svg>
+                      Choose files
+                    </button>
+                    <button type="button" id="pick-folder" class="btn">
+                      <svg class="icon"><use href="#i-folder"></use></svg>
+                      Choose folder
+                    </button>
+                  </div>
+                  <div id="local-list" class="file-list">
+                    <p id="local-empty" class="empty-inline list-empty">
+                      Choose files or folders, or drag and drop them here.
+                    </p>
+                  </div>
+                  <footer class="pane-footer local-footer">
+                    <label class="dest-label" for="phone-dest">Send to</label>
+                    <select id="phone-dest" class="dest-select"></select>
+                    <button type="button" id="send-to-phone" class="btn primary" disabled>
+                      Send to phone
+                      <svg class="icon"><use href="#i-arrow-right"></use></svg>
+                    </button>
+                  </footer>
+                </section>
+              </div>
+
+              <section class="transfers-card card">
+                <header class="transfers-header">
+                  <h3>Transfers</h3>
+                  <span class="count-pill" id="transfer-count">0</span>
+                </header>
+                <p id="transfers-empty" class="empty-inline transfers-empty">
+                  No transfers yet.
+                </p>
+                <div id="transfers-list" class="transfer-list"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="tab-settings" class="panel">
+          <header class="page-header">
+            <div>
+              <h2>Settings</h2>
+              <p>Tools, appearance and advanced options</p>
+            </div>
+          </header>
+
+          <div class="panel-scroll">
+            <div class="settings-grid">
+              <section class="card settings-card">
+                <div class="card-title-row">
+                  <div>
+                    <h3>Tools</h3>
+                    <p class="muted small">adb and scrcpy used by the app</p>
+                  </div>
+                  <button type="button" id="check-tools" class="btn">
+                    <svg class="icon"><use href="#i-check"></use></svg>
+                    Check tools
+                  </button>
+                </div>
+                <div class="bundled-info">
+                  <div>
+                    <strong>Bundled tools</strong>
+                    <p id="bundled-tools-info" class="muted small">
+                      Checking bundled tools…
+                    </p>
+                  </div>
+                  <button type="button" id="use-bundled" class="btn">
+                    Use bundled tools
+                  </button>
+                </div>
+                <pre id="tool-status" class="status-box hidden"></pre>
+              </section>
+
+              <section class="card settings-card">
+                <h3>Appearance</h3>
+                <p class="muted small">Choose how Android Deck looks.</p>
+                <div class="segmented" role="group" aria-label="Appearance">
+                  <button type="button" data-theme-choice="system">
+                    <svg class="icon"><use href="#i-auto"></use></svg>
+                    System
+                  </button>
+                  <button type="button" data-theme-choice="light">
+                    <svg class="icon"><use href="#i-sun"></use></svg>
+                    Light
+                  </button>
+                  <button type="button" data-theme-choice="dark">
+                    <svg class="icon"><use href="#i-moon"></use></svg>
+                    Dark
+                  </button>
+                </div>
+              </section>
+
+              <section class="card settings-card">
+                <details id="advanced-settings" class="advanced-details">
+                  <summary>
+                    <svg class="icon chevron"><use href="#i-chevron"></use></svg>
+                    <span>Advanced</span>
+                  </summary>
+                  <form id="settings-form" class="advanced-body">
+                    <div class="field">
+                      <label for="adb-path">adb path</label>
+                      <div class="input-row">
+                        <input
+                          id="adb-path"
+                          type="text"
+                          placeholder="Bundled adb (leave empty)"
+                        />
+                        <button type="button" class="btn browse" data-browse="adb">
+                          Browse…
+                        </button>
+                      </div>
+                      <select id="adb-candidates" class="candidates hidden"></select>
+                      <small id="adb-hint">
+                        Leave empty to use the bundled adb included with the app.
+                      </small>
+                    </div>
+                    <div class="field">
+                      <label for="scrcpy-path">scrcpy.exe path</label>
+                      <div class="input-row">
+                        <input
+                          id="scrcpy-path"
+                          type="text"
+                          placeholder="Bundled scrcpy.exe (leave empty)"
+                        />
+                        <button type="button" class="btn browse" data-browse="scrcpy">
+                          Browse…
+                        </button>
+                      </div>
+                      <select id="scrcpy-candidates" class="candidates hidden"></select>
+                      <small id="scrcpy-hint">
+                        Leave empty to use the bundled scrcpy included with the app.
+                      </small>
+                    </div>
+                    <div class="field">
+                      <label for="default-args">Default scrcpy arguments</label>
+                      <input
+                        id="default-args"
+                        type="text"
+                        placeholder="--max-size 1024 --video-bit-rate 8M"
+                      />
+                      <small>
+                        Space separated. Used for devices without their own arguments.
+                      </small>
+                    </div>
+                    <div class="toolbar">
+                      <button type="button" id="detect-tools" class="btn">
+                        Auto-detect
+                      </button>
+                      <button type="submit" class="btn primary">Save settings</button>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="danger-zone">
+                      <div>
+                        <strong>Troubleshooting</strong>
+                        <p class="muted small">
+                          Stop the app's adb server (port 5038). Other adb
+                          servers on port 5037 are not affected.
+                        </p>
+                      </div>
+                      <button type="button" id="kill-server" class="btn danger">
+                        <svg class="icon"><use href="#i-terminal"></use></svg>
+                        adb kill-server
+                      </button>
+                    </div>
+                  </form>
+                </details>
+              </section>
+
+              <section class="card settings-card about-card">
+                <div>
+                  <h3>Android Deck</h3>
+                  <p class="muted small">
+                    Version <span id="about-version">0.4.0</span> · Bundled adb
+                    37.0.1 and scrcpy 4.1 (Apache-2.0, license notices included
+                    with the tools).
+                  </p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="device-dialog" class="dialog">
+      <form id="device-form" class="dialog-form">
+        <header class="dialog-header">
+          <div class="dialog-title-wrap">
+            <span class="dialog-icon">
+              <svg class="icon"><use href="#i-wifi"></use></svg>
+            </span>
+            <div>
+              <h2 id="device-dialog-title">Add Wi-Fi device</h2>
+              <p class="muted small">Pair and connect using Wireless debugging</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="device-dialog-close"
+            class="icon-btn ghost"
+            aria-label="Close"
+          >
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+        <div class="dialog-body">
+          <input type="hidden" id="device-id" />
+
           <div class="field">
-            <label for="device-ip">Connect IP</label>
+            <label for="device-name">Device name</label>
+            <input id="device-name" type="text" placeholder="My Pixel 8" required />
+          </div>
+
+          <div class="field">
+            <label for="device-ip">Phone IP address</label>
             <input id="device-ip" type="text" placeholder="192.168.1.50" required />
+            <small>Shown on the phone's Wireless debugging screen.</small>
           </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="device-connect-port">Connect port</label>
+              <input
+                id="device-connect-port"
+                type="number"
+                value="5555"
+                min="1"
+                max="65535"
+              />
+            </div>
+            <div class="field">
+              <label for="device-pair-port">Pairing port</label>
+              <input
+                id="device-pair-port"
+                type="number"
+                placeholder="37000"
+                min="1"
+                max="65535"
+              />
+            </div>
+          </div>
+
           <div class="field">
-            <label for="device-connect-port">Connect port</label>
-            <input id="device-connect-port" type="number" value="5555" min="1" max="65535" />
+            <label for="device-pair-code">Pairing code (6 digits)</label>
+            <input
+              id="device-pair-code"
+              type="text"
+              inputmode="numeric"
+              placeholder="123456"
+              autocomplete="off"
+            />
+            <small>
+              Only needed for the first pairing. Shown under "Pair device with
+              pairing code" on the phone.
+            </small>
           </div>
-        </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <label for="device-pair-ip">Pair IP</label>
-            <input id="device-pair-ip" type="text" placeholder="(default = connect IP)" />
-          </div>
-          <div class="field">
-            <label for="device-pair-port">Pair port</label>
-            <input id="device-pair-port" type="number" placeholder="37000" min="1" max="65535" />
-          </div>
+          <details class="form-advanced">
+            <summary>
+              <svg class="icon chevron"><use href="#i-chevron"></use></svg>
+              Advanced options
+            </summary>
+            <div class="field">
+              <label for="device-pair-ip">Pair IP (optional)</label>
+              <input
+                id="device-pair-ip"
+                type="text"
+                placeholder="(default = phone IP)"
+              />
+            </div>
+            <div class="field">
+              <label for="device-args">Per-device scrcpy arguments</label>
+              <input
+                id="device-args"
+                type="text"
+                placeholder="(empty = use defaults)"
+              />
+            </div>
+          </details>
         </div>
-
-        <div class="field">
-          <label for="device-pair-code">Pairing code (6 digits)</label>
-          <input
-            id="device-pair-code"
-            type="text"
-            inputmode="numeric"
-            placeholder="123456"
-            autocomplete="off"
-          />
-          <small>Only needed for the first pairing. Saved with the code to auto pair + connect.</small>
-        </div>
-
-        <div class="field">
-          <label for="device-args">Per-device scrcpy arguments</label>
-          <input id="device-args" type="text" placeholder="(empty = use defaults)" />
-        </div>
-
-        <div class="dialog-actions">
+        <footer class="dialog-actions">
           <button type="button" id="device-cancel" class="btn">Cancel</button>
-          <button type="submit" class="btn primary">Save</button>
-        </div>
+          <button type="submit" class="btn primary">Save &amp; connect</button>
+        </footer>
       </form>
     </dialog>
+
+    <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+      <div class="drop-card">
+        <svg class="icon drop-icon"><use href="#i-upload"></use></svg>
+        <h3>Drop to send to phone</h3>
+        <p>Files and folders are added to the Computer list</p>
+      </div>
+    </div>
 
     <div id="toast" class="toast hidden"></div>
   </body>

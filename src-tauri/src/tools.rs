@@ -96,6 +96,17 @@ fn is_plain_command(value: &str, names: &[&str]) -> bool {
     names.iter().any(|name| trimmed.eq_ignore_ascii_case(name))
 }
 
+fn clean_path(path: &Path) -> String {
+    let text = path.to_string_lossy().into_owned();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        text
+    }
+}
+
 fn resolve_tool(
     configured: &str,
     bundled: Option<PathBuf>,
@@ -112,7 +123,7 @@ fn resolve_tool(
 
     if let Some(path) = bundled {
         return ResolvedTool {
-            path: path.to_string_lossy().into_owned(),
+            path: clean_path(&path),
             source: "bundled".to_string(),
         };
     }
@@ -164,7 +175,7 @@ fn info_for(path: PathBuf, manifest: &ManifestTool) -> BundledToolInfo {
         version: manifest.version.clone(),
         available,
         path: if available {
-            path.to_string_lossy().into_owned()
+            clean_path(&path)
         } else {
             String::new()
         },

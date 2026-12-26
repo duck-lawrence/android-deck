@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "android-deck"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -44,6 +44,7 @@ dependencies = [
  "tauri-plugin-opener",
  "uuid",
  "wait-timeout",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

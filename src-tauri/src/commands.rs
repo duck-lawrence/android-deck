@@ -1,10 +1,13 @@
 use std::path::Path;
+use std::time::Duration;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::models::{ConnectedDevice, DetectionResult, Device, Settings, ToolStatus};
 use crate::tools::{ResolvedTool, ResolvedTools};
+use crate::transfer::{self, LocalItem, RemoteEntry, TransferManager, TransferOutcome};
 use crate::{adb, config, detect, scrcpy, tools};
 
 fn resolved_tools(app: &AppHandle) -> ResolvedTools {
@@ -104,10 +107,25 @@ pub async fn adb_disconnect(app: AppHandle, host_port: String) -> Result<String,
     blocking(move || adb::run(&adb, &["disconnect", &host_port])).await
 }
 
+/// Reconnect non-online devices (offline/unauthorized). `adb reconnect offline`
+/// is safe for an already-online USB device; kicking a USB transport with
+/// `adb -s <serial> reconnect` can drop it until the adb server is restarted.
 #[tauri::command]
-pub async fn adb_reconnect(app: AppHandle, serial: String) -> Result<String, String> {
+pub async fn adb_reconnect(app: AppHandle) -> Result<String, String> {
     let adb = adb_path(&app);
-    blocking(move || adb::run(&adb, &["-s", &serial, "reconnect"])).await
+    blocking(move || adb::run(&adb, &["reconnect", "offline"])).await
+}
+
+/// Restart the app's isolated adb server (port 5038 only) so Windows rescans
+/// USB devices. Useful to recover a USB device that disappeared from the server.
+#[tauri::command]
+pub async fn adb_rescan(app: AppHandle) -> Result<String, String> {
+    let adb = adb_path(&app);
+    blocking(move || {
+        let _ = adb::run_with_timeout(&adb, &["kill-server"], Duration::from_secs(5));
+        adb::run_with_timeout(&adb, &["devices", "-l"], adb::DEFAULT_TIMEOUT)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -206,4 +224,134 @@ pub async fn pick_tool_file(app: AppHandle, kind: String) -> Result<Option<Strin
     Ok(picked
         .and_then(|f| f.into_path().ok())
         .map(|p| p.to_string_lossy().to_string()))
+}
+
+/* ---------------------- File transfers ---------------------- */
+
+#[tauri::command]
+pub fn pick_local_files(app: AppHandle) -> Result<Vec<String>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Select files to send")
+        .blocking_pick_files();
+    Ok(picked
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|f| f.into_path().ok())
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect())
+}
+
+#[tauri::command]
+pub fn pick_local_folder(app: AppHandle, title: Option<String>) -> Result<Option<String>, String> {
+    let mut dialog = app.dialog().file();
+    if let Some(title) = title {
+        dialog = dialog.set_title(title);
+    }
+    let picked = dialog.blocking_pick_folder();
+    Ok(picked
+        .and_then(|f| f.into_path().ok())
+        .map(|p| p.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+pub async fn inspect_local_paths(paths: Vec<String>) -> Result<Vec<LocalItem>, String> {
+    tauri::async_runtime::spawn_blocking(move || transfer::inspect_local_paths(&paths))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn phone_list_dir(
+    app: AppHandle,
+    serial: String,
+    path: String,
+) -> Result<Vec<RemoteEntry>, String> {
+    let adb = adb_path(&app);
+    blocking(move || transfer::list_remote_dir(&adb, &serial, &path)).await
+}
+
+#[tauri::command]
+pub async fn list_storage_volumes(
+    app: AppHandle,
+    serial: String,
+) -> Result<Vec<transfer::StorageVolume>, String> {
+    let adb = adb_path(&app);
+    blocking(move || transfer::list_storage_volumes(&adb, &serial)).await
+}
+
+#[tauri::command]
+pub async fn transfer_push(
+    app: AppHandle,
+    manager: State<'_, TransferManager>,
+    id: String,
+    serial: String,
+    local_paths: Vec<String>,
+    remote_dir: String,
+) -> Result<TransferOutcome, String> {
+    let adb = adb_path(&app);
+    let cancel = manager.register(&id);
+    let app_handle = app.clone();
+    let transfer_id = id.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        transfer::push(
+            &app_handle,
+            &transfer_id,
+            &adb,
+            &serial,
+            &local_paths,
+            &remote_dir,
+            &cancel,
+        )
+    })
+    .await;
+    manager.unregister(&id);
+    outcome.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn transfer_pull(
+    app: AppHandle,
+    manager: State<'_, TransferManager>,
+    id: String,
+    serial: String,
+    remote_paths: Vec<String>,
+    local_dir: String,
+) -> Result<TransferOutcome, String> {
+    let adb = adb_path(&app);
+    let cancel = manager.register(&id);
+    let app_handle = app.clone();
+    let transfer_id = id.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        transfer::pull(
+            &app_handle,
+            &transfer_id,
+            &adb,
+            &serial,
+            &remote_paths,
+            &local_dir,
+            &cancel,
+        )
+    })
+    .await;
+    manager.unregister(&id);
+    outcome.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn finish_loading(app: AppHandle) {
+    crate::runtime::show_main_window(&app);
+}
+
+#[tauri::command]
+pub fn cancel_transfer(manager: State<'_, TransferManager>, id: String) -> bool {
+    manager.cancel(&id)
+}
+
+#[tauri::command]
+pub fn open_local_folder(app: AppHandle, path: String) -> Result<(), String> {
+    app.opener()
+        .open_path(path, None::<&str>)
+        .map_err(|e| e.to_string())
 }
